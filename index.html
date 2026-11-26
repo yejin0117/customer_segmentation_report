@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>고객 세분화 리포트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE: 사용자가 Lovable에서 받은 시안을 그대로 재현 — 차분한 리포트
+   IDEA: 6개 섹션으로 나뉜 인쇄 리포트, 상단 탭으로 넘겨 보기
+   PICTURE: 홈의 군집 산점도(실제 400명), 섹션별 표·카드·차트
+   COLOUR and TYPE: 따뜻한 오프화이트, 남색 잉크, 군집 4색 / Noto Serif KR 제목 + Noto Sans KR + JetBrains Mono 숫자
+   LAYOUT: 960px 단일 컬럼, 테두리 카드, 하단 이전/다음 */
+:root{color-scheme:light;
+--bg:light-dark(#ffffff,#ffffff);--card:light-dark(#fff,#1c1f24);--ink:light-dark(#1b2333,#eceae5);--mut:light-dark(#6c6f78,#9a9ca3);
+--line:light-dark(#e4e0d8,#2e323a);--head:light-dark(#f4f2ee,#f4f2ee);--accent:#e0892e;--navy:light-dark(#1b2a4a,#c9d3ea);
+--c0:#e0892e;--c1:#2f6fb3;--c2:#c9444f;--c3:#2e8b62;
+--ok:#2e8b62;--part:#d9a21b;--no:#c9444f;--na:#8a8d94}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.wrap{max-width:960px;margin:0 auto;padding:0 max(4vw,16px)}
+header{border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;flex-wrap:wrap;padding-block:6px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--ink);text-decoration:none}
+.logo i{display:inline-flex;gap:2px}.logo i b{width:4px;height:12px;border-radius:1px}
+nav{display:flex;flex-wrap:wrap;gap:2px}
+nav a{padding:7px 10px;border-radius:6px;font-size:13px;color:var(--mut);text-decoration:none;min-height:36px;display:flex;align-items:center}
+nav a[aria-current=page]{background:var(--head);color:var(--ink);font-weight:500}
+nav a:hover{color:var(--ink)}
+nav a:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main.wrap{padding-top:48px;padding-bottom:56px}
+.page{display:none}.page.on{display:block}
+.eyebrow{font-size:11px;letter-spacing:.12em;color:var(--mut);margin-bottom:10px}
+h1,h2{font-family:"Noto Serif KR",serif;font-weight:700;margin:0}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.25;text-wrap:balance}
+h1.home{font-size:clamp(32px,5.2vw,46px)}
+h1 em{font-style:normal;color:var(--accent)}
+.lead{color:var(--mut);margin:12px 0 0;max-width:62ch}
+.rule{border:0;border-top:1px solid var(--line);margin:24px 0 32px}
+h3{font-size:16px;margin:36px 0 12px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.kpi{padding:16px 16px 14px}
+.kpi .l{font-size:12px;color:var(--mut)}
+.kpi .v{font-family:"JetBrains Mono",monospace;font-size:clamp(24px,3.4vw,30px);font-weight:600;line-height:1.3;margin-top:4px;white-space:nowrap}
+.kpi .v small{font-size:14px;font-weight:400;margin-left:2px}
+.kpi .s{font-size:12px;color:var(--mut)}
+.chartcard{padding:18px 18px 12px;margin-top:20px}
+.ct{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ct b{font-size:15px}.ct span{font-size:12px;color:var(--mut)}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;font-size:13px;margin:6px 0 4px}
+.legend i,.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+.mini{padding:10px 12px;border-left:3px solid;border-radius:6px}
+.mini .t{font-size:11px}.mini .n{font-weight:700;font-size:14px}
+.links a{display:block;padding:16px;min-height:96px;color:var(--ink);text-decoration:none;position:relative}
+.links a:hover{border-color:var(--ink)}
+.links .no{font-size:11px;color:var(--mut)}.links .ar{position:absolute;top:14px;right:14px;color:var(--mut)}
+.links b{display:block;margin-top:14px}.links span{font-size:12px;color:var(--mut)}
+.pn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:40px}
+.pn a{display:flex;align-items:center;gap:12px;padding:14px 18px;color:var(--ink);text-decoration:none;min-height:60px}
+.pn a.nx{justify-content:flex-end;text-align:right;grid-column:2}
+.pn small{display:block;font-size:11px;color:var(--mut)}.pn b{font-size:14px}
+.pn a:hover{border-color:var(--ink)}
+.tbl{overflow:hidden}.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{background:var(--head);text-align:left;font-weight:500;font-size:12.5px;padding:10px 14px;border-bottom:1px solid var(--line)}
+td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right;white-space:nowrap}
+td.m{font-family:"JetBrains Mono",monospace;font-size:13px;white-space:nowrap}
+.step{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--navy);color:var(--bg);font-size:11px;margin-right:8px;font-weight:700}
+.badge{display:inline-block;padding:1px 9px;border-radius:10px;background:var(--accent);color:#fff;font-size:11px;font-weight:700}
+tr.sel td{background:light-dark(#fdf3e7,#2a2219);font-weight:600}
+.why{padding:18px 20px}.why p{margin:0 0 10px}.why p:last-child{margin:0}
+.cc{padding:0;overflow:hidden}
+.cc .top{height:4px}.cc .bd{padding:14px 14px 12px}
+.cc .id{font-size:11px}.cc .nm{font-weight:700;font-size:16px;margin:2px 0}.cc .ds{font-size:12px;color:var(--mut);min-height:38px}
+.bar{height:6px;border-radius:3px;background:var(--head);margin:10px 0 4px;overflow:hidden}.bar b{display:block;height:100%;border-radius:3px}
+.cc .sh{font-size:11px;color:var(--mut)}
+.rfm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.rfm span{font-size:10px;color:var(--mut);display:block}.rfm b{font-family:"JetBrains Mono",monospace;font-size:15px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.pill{font:inherit;font-size:13px;min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.pill[aria-pressed=true]{background:var(--navy);color:var(--bg);border-color:var(--navy)}
+.rng{padding:16px 18px 10px}
+.rr{display:grid;grid-template-columns:2.4em minmax(0,1fr);align-items:center;height:40px;font-size:12px;color:var(--mut)}
+.trk{position:relative;height:100%;border-left:1px solid var(--line);background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),var(--line) calc(25% - 1px) 25%)}
+.trk b{position:absolute;top:10px;height:20px;border-radius:3px}
+.trk s{position:absolute;top:6px;width:2px;height:28px;background:var(--ink);text-decoration:none}
+.ax{display:grid;grid-template-columns:2.4em repeat(4,minmax(0,1fr));font-size:11px;color:var(--mut)}.ax span:last-child{display:flex;justify-content:space-between}
+.prompt{padding:18px 20px;border-left:4px solid var(--accent)}
+.prompt .q{background:var(--head);border-radius:6px;padding:12px 14px;margin:10px 0;font-family:"JetBrains Mono",monospace;font-size:13px}
+.vc{padding:14px 16px}.vc .h{display:flex;justify-content:space-between;align-items:center;font-size:12px}
+.vc .h i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-size:11px;font-weight:700}
+.vc .v{font-family:"JetBrains Mono",monospace;font-size:26px;font-weight:600;margin-top:6px}.vc .v small{font-size:14px;color:var(--mut);font-weight:400}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:10px;font-size:11.5px;font-weight:700;color:#fff;white-space:nowrap}
+.k-y{background:var(--ok)}.k-p{background:var(--part)}.k-n{background:var(--no)}.k-u{background:var(--na)}
+.ev{color:light-dark(#a0522d,#e2a37a)}
+.rv td{vertical-align:middle}
+.pc{overflow:hidden}
+.pc .ph{display:flex;justify-content:space-between;padding:10px 16px;color:#fff;font-weight:700}
+.pc .row{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:10px;padding:10px 16px;border-top:1px solid var(--line);font-size:13.5px}
+.pc .row span{color:var(--mut);font-size:12px}
+.note{display:flex;gap:10px;padding:14px 16px;background:var(--head);border-radius:8px;margin-top:16px;font-size:13.5px}
+.lim{padding:16px 18px;display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:8px}
+.lim .no{font-family:"JetBrains Mono",monospace;font-size:20px;color:var(--mut)}
+.lim b{display:block;margin-bottom:2px}.lim p{margin:0;font-size:13px;color:var(--mut)}
+footer{border-top:1px solid var(--line);background:var(--head)}
+.ft{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-block:18px;font-size:12px;color:var(--mut)}
+@media(max-width:760px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:minmax(0,1fr)}.links.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.g2{grid-template-columns:minmax(0,1fr)}.pn{grid-template-columns:minmax(0,1fr)}.pn a.nx{grid-column:auto}.fig{min-height:300px}nav a{padding:6px 8px}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding:8px 14px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.page.on{animation:fd .35s ease-out}@keyframes fd{from{opacity:0;transform:translateY(6px)}}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header><div class="wrap hd">
+  <a class="logo" href="#home"><i><b style="background:var(--c1)"></b><b style="background:var(--c0)"></b><b style="background:var(--c3)"></b><b style="background:var(--c2)"></b></i>고객 세분화 리포트</a>
+  <nav id="nav" aria-label="페이지"></nav>
+</div></header>
+
+<main class="wrap">
+
+<section class="page" id="p-home">
+  <div class="eyebrow mono">E-COMMERCE CUSTOMER SEGMENTATION · 2026</div>
+  <h1 class="home">고객 <em>19%</em>가 지출의 45%를 만든다 — 같은 쿠폰으로는 부족하다</h1>
+  <p class="lead">고객 400명의 RFM 지표로 K-means 군집화를 수행한 결과, 고객은 4개 군집으로 나뉘었다. 군집마다 다른 목표와 프로모션이 필요하다.</p>
+  <div class="g3" style="margin-top:28px">
+    <div class="card kpi"><div class="l">분석 고객 수</div><div class="v">400<small>명</small></div><div class="s">결측치 3건 대체 후 전원 사용</div></div>
+    <div class="card kpi"><div class="l">실루엣 점수 (K=4)</div><div class="v">0.588</div><div class="s">K=2~10 중 최고</div></div>
+    <div class="card kpi"><div class="l">VIP 군집 비중</div><div class="v">19.2%</div><div class="s">총지출의 44.7% 차지</div></div>
+  </div>
+  <div class="card chartcard">
+    <div class="ct"><b>구매빈도 × 지출액 산점도 · 4개 군집</b><span>전체 고객 400명</span></div>
+    <div class="fig" id="scF"><svg id="sc" role="img" aria-label="군집별 구매빈도와 지출액 산점도"></svg></div>
+    <div class="legend" id="lg"></div>
+  </div>
+  <div class="g4" id="minis" style="margin-top:14px"></div>
+  <h3 style="margin-top:44px">보고서 둘러보기</h3>
+  <div class="g3 links" id="links"></div>
+  <div class="pn" data-pn="0"></div>
+</section>
+
+<section class="page" id="p-data">
+  <div class="eyebrow mono">SECTION 02</div>
+  <h1>데이터·전처리</h1>
+  <p class="lead">ecommerce_customers.csv의 고객 400명 데이터를 군집화에 맞게 정리했다.</p>
+  <hr class="rule">
+  <div class="g3">
+    <div class="card kpi"><div class="v">400 × 6</div><div class="s">고객 수 × 변수 수</div></div>
+    <div class="card kpi"><div class="v">3<small>건</small></div><div class="s">결측치 (R·F·M 각 1건)</div></div>
+    <div class="card kpi"><div class="v">3<small>개</small></div><div class="s">군집에 쓴 변수 (RFM)</div></div>
+  </div>
+  <h3>변수 구성</h3>
+  <div class="card tbl scroll"><table class="stack"><thead><tr><th>변수</th><th>내용</th><th>사용</th></tr></thead><tbody>
+    <tr><td>고객ID</td><td>CUST_1001 ~ CUST_1400</td><td>식별용</td></tr>
+    <tr><td>최근구매경과일 (R)</td><td>마지막 구매 후 지난 일수, 1~314일</td><td>군집화</td></tr>
+    <tr><td>연간구매빈도 (F)</td><td>1년간 구매 횟수, 1~44회</td><td>군집화</td></tr>
+    <tr><td>연간총지출액 (M)</td><td>1년간 지출 합계, 3.0~271.2만원</td><td>군집화</td></tr>
+    <tr><td>연령</td><td>21~61세</td><td>AI 해석 검증용</td></tr>
+    <tr><td>주이용채널</td><td>모바일앱 275명, 웹사이트 125명</td><td>AI 해석 검증용</td></tr>
+  </tbody></table></div>
+  <h3>단계별 처리 내용</h3>
+  <div class="card tbl scroll"><table class="stack"><thead><tr><th>단계</th><th>처리</th><th>이유</th></tr></thead><tbody>
+    <tr><td><span class="step">1</span><b>결측치 처리</b></td><td>R·F·M 결측 3건을 각 변수의 중앙값으로 대체</td><td class="ev">지출액·경과일이 오른쪽으로 치우쳐 평균보다 이상치 영향이 적음</td></tr>
+    <tr><td><span class="step">2</span><b>변수 선택</b></td><td>R·F·M 3개만 군집화에 사용</td><td class="ev">연령·채널은 AI의 인구통계 해석을 검증하는 기준으로 남김</td></tr>
+    <tr><td><span class="step">3</span><b>표준화</b></td><td>StandardScaler로 평균 0, 표준편차 1</td><td class="ev">일·회·만원으로 단위가 달라 거리 계산이 한 변수에 쏠리지 않게</td></tr>
+    <tr><td><span class="step">4</span><b>K 탐색</b></td><td>K=2~10으로 KMeans 반복 (n_init=10, random_state=42)</td><td class="ev">엘보우·실루엣·Davies-Bouldin으로 비교</td></tr>
+  </tbody></table></div>
+  <div class="pn" data-pn="1"></div>
+</section>
+
+<section class="page" id="p-k">
+  <div class="eyebrow mono">SECTION 03</div>
+  <h1>K 결정</h1>
+  <p class="lead">K=2~10 후보를 비교해 세 가지 지표가 모두 가리킨 K=4를 선택했다.</p>
+  <hr class="rule">
+  <div class="g2">
+    <div class="card chartcard" style="margin:0"><div class="ct"><b>엘보우 기법 (SSE)</b></div><div class="ct"><span>낮을수록 응집도 높음 · K=4 이후 감소폭 둔화</span></div><div class="fig" style="min-height:230px"><svg id="k1" role="img" aria-label="K별 SSE"></svg></div></div>
+    <div class="card chartcard" style="margin:0"><div class="ct"><b>실루엣 점수</b></div><div class="ct"><span>높을수록 군집 분리 양호 · K=4에서 최고</span></div><div class="fig" style="min-height:230px"><svg id="k2" role="img" aria-label="K별 실루엣 점수"></svg></div></div>
+  </div>
+  <h3>후보 K별 지표</h3>
+  <div class="card tbl scroll"><table><thead><tr><th>K</th><th class="r">SSE</th><th class="r">실루엣</th><th class="r">Davies-Bouldin</th><th>판단</th></tr></thead><tbody id="kT"></tbody></table></div>
+  <h3>왜 K=4인가</h3>
+  <div class="card why">
+    <p>엘보우 그래프에서 SSE는 K=4까지 597→289→171로 크게 줄고, 이후 132→98로 감소폭이 작아진다. 군집을 더 늘려도 얻는 이득이 적다는 뜻이다.</p>
+    <p>실루엣 점수도 K=4에서 0.588로 가장 높고, Davies-Bouldin 지수 역시 0.547로 가장 낮아 군집 간 분리가 가장 뚜렷하다.</p>
+    <p>세 지표가 모두 같은 값을 가리키므로 K=4로 결정했다.</p>
+  </div>
+  <div class="pn" data-pn="2"></div>
+</section>
+
+<section class="page" id="p-segments">
+  <div class="eyebrow mono">SECTION 04</div>
+  <h1>군집 분석</h1>
+  <p class="lead">각 군집의 평균 RFM 값을 비교해 고객 유형을 정의했다.</p>
+  <hr class="rule">
+  <h3 style="margin-top:0">군집 요약표</h3>
+  <div class="card tbl scroll"><table class="stack"><thead><tr><th>군집</th><th class="r">고객 수</th><th class="r">비중</th><th class="r">최근성(일)</th><th class="r">빈도(회)</th><th class="r">지출액(만원)</th><th class="r">총지출 비중</th><th>특징</th></tr></thead><tbody id="sumT"></tbody></table></div>
+  <h3>군집 카드</h3>
+  <div class="g4" id="ccards"></div>
+  <div class="ct" style="margin-top:36px;align-items:center"><h3 style="margin:0">군집별 분포 범위</h3><div class="tabs" id="rtabs" role="group" aria-label="변수 선택"></div></div>
+  <div class="card rng" style="margin-top:12px"><div id="rbars"></div><div class="ax" id="rax"></div><div style="font-size:12px;color:var(--mut);margin-top:8px">막대: 최소~최대 · 세로선: 중앙값</div></div>
+  <div class="card why" style="margin-top:16px"><p>C0과 C3은 빈도·지출에서 뚜렷하게 분리된다. 반면 C1(빈도 8~20회)과 C2(5~15회)는 범위가 겹치고, 최근구매경과일로만 갈린다. C1의 최댓값(120일)과 C2의 최솟값(120일)이 맞닿아 있어 경계 고객은 어느 쪽으로든 분류될 수 있다.</p></div>
+  <div class="pn" data-pn="3"></div>
+</section>
+
+<section class="page" id="p-ai">
+  <div class="eyebrow mono">SECTION 05</div>
+  <h1>AI 검증</h1>
+  <p class="lead">생성형 AI에 군집 해석을 요청하고, 각 주장을 원본 데이터로 확인했다.</p>
+  <hr class="rule">
+  <div class="card prompt">
+    <b>사용한 프롬프트</b>
+    <div class="q">"각 군집의 페르소나 이름과 마케팅 액션을 제안해 줘. 단, 데이터 수치로 설명되지 않는 과장된 추론은 구분해서 표시해 줘."</div>
+    <div style="font-size:12.5px;color:var(--mut)">사용 AI: Claude (Anthropic). 군집 요약표만 전달하고 원본 데이터는 주지 않았다. 답변을 주장 단위로 쪼개 10개(A1~A10)로 만들고, 각각 원본 데이터에서 근거를 찾았다.</div>
+  </div>
+  <h3>AI 답변 요약</h3>
+  <div class="card tbl scroll"><table class="stack"><thead><tr><th>군집</th><th>AI 페르소나</th><th>AI 마케팅 액션</th></tr></thead><tbody id="aiT"></tbody></table></div>
+  <p style="font-size:12.5px;color:var(--mut);margin:10px 0 0">AI가 과장 가능성으로 직접 표시한 추론: C0 "고가 상품 선호", C2 "경쟁사 이탈·불만", C3 "신규 고객", C3 "젊은 층·모바일 중심"</p>
+  <h3>판정 결과</h3>
+  <div class="g4" id="vcards"></div>
+  <h3>검증표</h3>
+  <div class="tabs" id="vtabs" role="group" aria-label="판정으로 거르기" style="margin-bottom:10px"></div>
+  <div class="card tbl scroll"><table class="stack"><thead><tr><th>ID</th><th>군집</th><th>AI 주장</th><th>AI 표시</th><th>데이터 근거</th><th>판정</th></tr></thead><tbody id="vT"></tbody></table></div>
+  <h3>검토 결과</h3>
+  <div class="card tbl"><table class="rv"><tbody id="rvT"></tbody></table></div>
+  <div class="pn" data-pn="4"></div>
+</section>
+
+<section class="page" id="p-promo">
+  <div class="eyebrow mono">SECTION 06</div>
+  <h1>프로모션·한계</h1>
+  <p class="lead">검증을 통과한 근거만으로 군집별 목표를 세우고, 액션과 측정 지표를 제안한다.</p>
+  <hr class="rule">
+  <div class="g2" id="pcards"></div>
+  <div class="note"><span>ⓘ</span><span>위 프로모션은 분석 결과에 기반한 <b>제안</b>이며, 효과는 아직 가설이다. 실제 적용 전 대조군을 둔 소규모 A/B 테스트로 먼저 확인해야 한다.</span></div>
+  <h3>분석의 한계</h3>
+  <div class="g2" id="lims"></div>
+  <div class="pn" data-pn="5"></div>
+</section>
+
+</main>
+<footer><div class="wrap ft"><span>이커머스 고객 세분화 &amp; 맞춤형 프로모션 제안 · 대학 미니 프로젝트</span><span>데이터: ecommerce_customers.csv · 소프트웨어학과 2024E7447 송예진</span></div></footer>
+
+<script>
+{
+const PTS=[[2,127,14,56.2],[3,37,1,18.7],[2,144,15,41.1],[1,41,11,56.9],[1,26,15,65.5],[3,12,4,15.3],[3,28,2,22.2],[1,48,8,92.5],[3,5,2,13.0],[0,3,32,157.6],[1,30,10,77.2],[3,41,3,18.1],[1,37,14,58.8],[3,28,1,22.7],[3,20,4,19.8],[3,38,1,71.2],[0,8,36,230.7],[2,297,13,20.0],[3,43,1,21.0],[0,10,32,193.8],[3,19,2,11.0],[0,1,19,182.4],[2,133,9,73.4],[1,49,10,55.8],[0,15,26,239.2],[2,197,10,64.0],[3,28,2,23.1],[0,10,21,212.4],[0,8,24,156.4],[0,15,29,218.7],[2,296,12,56.5],[0,13,27,208.0],[1,47,15,80.6],[1,44,13,69.2],[3,23,1,3.0],[1,39,8,72.1],[3,32,2,11.8],[3,18,1,19.0],[0,14,20,165.2],[0,9,22,167.4],[1,33,8,76.4],[1,48,9,108.8],[1,54,12,79.0],[1,36,9,60.1],[1,53,8,61.1],[1,16,19,143.3],[3,3,1,22.8],[0,13,38,225.6],[3,19,2,13.2],[1,15,10,106.6],[3,21,1,16.4],[1,19,16,46.3],[1,9,20,135.9],[1,43,8,75.4],[1,35,19,95.8],[2,303,8,59.5],[1,21,9,90.7],[1,23,10,76.8],[1,30,8,64.2],[1,120,11,86.1],[2,270,10,78.4],[0,18,18,188.5],[2,226,12,77.3],[0,8,43,156.9],[0,19,20,153.2],[3,34,3,23.3],[3,38,1,20.0],[3,32,3,13.7],[2,234,15,43.0],[1,31,17,72.4],[2,144,11,83.1],[0,9,23,156.3],[3,28,2,3.6],[0,6,37,194.1],[1,32,9,90.4],[1,31,14,47.4],[2,170,10,84.9],[1,37,11,71.2],[1,47,17,86.2],[0,12,24,203.3],[0,17,40,187.1],[1,39,17,51.2],[1,42,17,74.4],[2,304,5,64.2],[2,299,10,80.2],[1,43,11,74.0],[1,51,11,99.4],[1,51,11,79.4],[0,6,25,191.1],[2,182,7,20.0],[2,147,6,81.1],[3,14,2,14.9],[2,232,10,31.4],[2,266,9,78.7],[3,23,1,14.4],[3,23,2,21.1],[2,164,6,101.8],[2,153,8,58.0],[3,40,1,13.2],[3,13,2,17.2],[3,29,1,3.0],[1,37,17,61.3],[3,7,4,4.7],[3,42,3,15.3],[1,15,10,60.5],[2,234,11,69.9],[2,167,13,57.3],[2,157,9,46.7],[1,29,17,77.7],[3,40,4,16.8],[1,42,14,81.0],[1,20,18,66.6],[3,29,2,5.5],[0,1,37,213.8],[3,29,4,19.6],[3,10,1,3.3],[2,251,13,74.2],[0,18,30,150.9],[3,33,2,16.7],[2,268,11,75.3],[1,49,17,79.2],[0,4,24,128.7],[0,14,32,173.7],[2,252,7,74.6],[1,35,15,49.7],[3,32,2,20.0],[2,263,7,77.8],[3,29,2,15.9],[3,21,1,3.8],[3,19,2,17.1],[1,39,18,92.3],[1,45,10,66.5],[3,20,4,15.8],[2,245,5,61.2],[1,36,11,83.9],[0,15,25,133.8],[1,43,12,82.4],[2,126,7,75.8],[1,44,17,89.2],[3,1,4,9.7],[0,19,18,196.9],[2,211,11,93.6],[1,41,11,73.0],[0,1,40,158.6],[0,8,44,152.8],[2,218,14,52.9],[1,36,12,108.0],[1,50,10,78.3],[1,43,17,65.9],[3,2,1,16.5],[3,17,1,18.2],[0,3,26,179.4],[2,180,15,47.4],[1,42,17,60.1],[1,17,14,101.6],[2,264,12,70.5],[1,18,17,75.1],[2,237,5,80.3],[2,215,15,81.5],[2,313,14,68.2],[2,172,8,60.7],[1,22,14,59.9],[1,40,19,76.3],[1,42,12,86.3],[2,306,15,57.2],[1,46,19,80.8],[0,14,36,250.3],[2,124,10,20.0],[3,3,1,20.4],[2,175,5,46.3],[2,230,10,92.9],[2,228,14,52.5],[1,36,9,96.2],[2,175,8,40.3],[2,158,8,81.8],[1,46,16,64.6],[1,46,8,86.6],[1,16,8,82.2],[2,197,5,52.9],[1,28,10,81.9],[1,33,15,98.0],[1,36,11,38.3],[2,175,8,46.3],[0,2,34,191.5],[3,35,1,22.4],[2,192,15,70.2],[2,180,6,91.6],[0,11,27,170.3],[0,4,22,141.7],[1,49,14,92.6],[3,18,1,5.4],[3,23,3,3.0],[2,122,5,37.8],[0,13,29,199.4],[3,16,3,14.5],[2,234,6,78.7],[0,12,33,184.1],[2,249,5,91.0],[0,19,29,144.1],[3,8,2,23.1],[0,8,39,201.6],[3,3,2,15.6],[1,19,8,53.7],[1,20,12,75.8],[2,131,7,96.7],[1,54,8,72.4],[3,32,2,12.8],[2,213,12,120.0],[0,7,34,171.3],[1,49,17,101.1],[1,36,19,44.3],[1,54,16,57.6],[3,29,1,24.6],[0,19,44,176.8],[2,140,10,20.0],[1,30,18,94.1],[1,38,17,79.4],[2,302,6,61.2],[3,2,2,13.5],[0,16,41,178.3],[2,314,12,100.4],[3,30,4,4.3],[1,39,11,99.6],[1,47,19,75.2],[3,10,1,10.2],[3,24,2,3.0],[0,5,44,212.7],[2,226,10,68.6],[2,147,8,69.1],[1,48,12,53.1],[2,163,13,71.3],[2,166,8,69.3],[1,40,15,84.0],[0,18,32,261.7],[1,38,15,69.8],[0,9,43,176.4],[1,47,16,72.9],[2,274,8,56.9],[1,37,10,84.3],[0,2,29,194.0],[2,132,10,50.6],[2,270,6,51.2],[1,28,17,36.8],[3,19,1,17.7],[2,199,12,76.6],[0,8,20,194.1],[2,155,14,96.4],[2,166,10,78.5],[1,40,12,61.5],[3,7,4,23.1],[0,3,39,211.3],[3,18,2,18.8],[0,4,28,197.1],[2,245,7,74.0],[1,26,16,112.1],[3,1,2,23.1],[0,11,18,182.3],[1,27,19,61.2],[0,4,31,150.3],[3,33,2,23.7],[3,20,4,14.3],[3,37,3,18.8],[3,33,1,13.8],[1,44,15,86.2],[2,162,13,77.9],[1,51,19,102.9],[2,273,10,55.1],[2,214,12,74.9],[3,16,3,16.5],[0,15,22,195.6],[1,26,10,102.0],[2,205,13,66.7],[2,134,14,86.0],[1,17,16,87.9],[2,314,6,99.2],[2,165,9,79.4],[1,51,14,50.2],[3,10,1,13.3],[2,274,15,57.0],[0,16,30,193.1],[2,136,9,56.1],[2,311,6,60.1],[0,7,28,251.4],[1,46,16,66.9],[3,22,2,14.7],[2,212,10,70.0],[1,12,18,117.8],[2,289,8,89.3],[1,45,19,74.7],[3,32,2,8.3],[0,4,27,141.9],[0,12,26,251.0],[3,4,2,23.2],[0,2,24,199.1],[0,12,42,153.9],[2,230,8,62.1],[2,200,15,105.0],[1,41,8,112.7],[0,7,31,147.8],[1,22,12,97.3],[3,21,4,14.0],[0,15,20,183.8],[0,7,22,205.5],[2,145,8,20.1],[3,32,2,13.3],[2,141,12,47.4],[1,38,19,113.8],[0,11,22,135.5],[1,53,10,43.3],[1,29,15,44.2],[1,43,19,70.2],[3,24,2,3.0],[1,15,16,70.5],[0,17,43,213.5],[3,4,2,14.9],[1,44,9,87.8],[3,7,2,17.6],[3,32,3,8.7],[0,14,21,161.2],[1,18,12,62.8],[1,27,11,84.3],[1,16,10,92.1],[3,31,4,11.7],[3,11,2,16.6],[2,238,12,63.7],[2,189,13,64.7],[3,23,3,14.1],[3,8,3,21.2],[0,2,30,195.4],[3,8,4,16.1],[1,15,13,87.3],[1,54,11,74.7],[3,19,2,12.9],[2,279,9,81.1],[3,26,4,13.6],[3,1,4,22.8],[1,17,18,57.0],[1,22,12,60.3],[2,137,14,52.4],[3,34,3,11.5],[3,30,4,8.7],[0,2,43,130.7],[1,19,11,58.8],[1,40,8,77.1],[2,240,10,110.1],[3,1,4,21.1],[0,15,40,187.4],[1,31,18,67.8],[3,8,1,14.7],[3,5,2,11.1],[0,12,25,225.0],[0,12,24,201.6],[3,36,4,19.5],[1,33,8,54.8],[3,30,3,19.1],[3,20,3,21.8],[1,30,16,104.3],[1,34,9,114.4],[0,7,18,234.1],[1,40,10,87.4],[3,30,2,10.2],[1,47,8,48.9],[2,246,7,82.4],[1,20,11,64.9],[3,37,1,3.0],[0,15,42,212.5],[3,14,2,9.8],[1,47,14,74.8],[1,16,19,102.6],[2,133,5,47.5],[2,241,9,27.8],[1,53,11,64.2],[0,11,20,195.4],[2,251,10,39.2],[1,42,17,81.2],[0,8,44,160.0],[3,39,4,12.7],[1,23,14,76.2],[0,15,24,195.3],[3,3,3,20.6],[3,7,3,13.8],[0,10,40,271.2],[1,49,9,60.2],[0,4,24,173.0],[1,37,14,96.2],[2,223,9,78.1],[0,18,30,193.0],[0,18,40,138.8],[2,120,7,41.4],[0,7,18,185.2],[2,127,9,51.4],[3,7,1,18.4],[2,145,12,79.4],[2,209,12,84.4],[2,144,14,77.2],[3,1,1,16.7],[2,180,5,95.2],[1,46,12,62.1],[3,2,1,15.3],[3,14,1,19.4]]; // [cluster, R, F, M]
+const PAGES=[['home','홈','01','요약'],['data','데이터·전처리','02','정제·변환 단계와 근거'],['k','K 결정','03','엘보우·실루엣으로 K 선택'],['segments','군집 분석','04','4개 고객군의 특성'],['ai','AI 검증','05','AI 해석의 근거 검토'],['promo','프로모션·한계','06','맞춤 액션과 한계점']];
+const CL=[
+ {id:'C0',name:'VIP 단골형',n:77,sh:19.2,r:10.1,f:29.9,m:187.0,ts:44.7,ds:'자주, 많이 사고 최근에도 구매한 핵심 고객'},
+ {id:'C1',name:'꾸준한 일반형',n:124,sh:31.0,r:36.4,f:13.3,m:77.5,ts:29.9,ds:'한 달에 한 번꼴로 꾸준히 구매하는 중간층'},
+ {id:'C2',name:'휴면 위험형',n:99,sh:24.8,r:207.6,f:9.8,m:66.9,ts:20.6,ds:'구매 규모는 C1과 비슷하나 120일 넘게 구매 없음'},
+ {id:'C3',name:'가벼운 구매형',n:100,sh:25.0,r:20.7,f:2.2,m:15.6,ts:4.8,ds:'최근 구매했지만 연 1~4회, 소액 구매'}];
+const col=i=>`var(--c${i})`;
+const K=[[2,597.2,.534,.676],[3,289.1,.555,.663],[4,170.6,.588,.547],[5,132.3,.576,.656],[6,97.8,.560,.754],[7,85.8,.498,.848],[8,76.4,.487,.895],[9,70.0,.465,.972],[10,63.7,.459,.970]];
+const AI=[[0,'VIP 단골 고객','VIP 등급 전용 혜택, 신상품 선공개, 감사 리워드'],[1,'꾸준한 일반 고객','구매 횟수 기반 등급업 챌린지, 묶음 할인 업셀링 (VIP 전환 1순위)'],[2,'잠든 단골 (휴면 위험)','윈백 쿠폰과 재방문 리마인드 메시지'],[3,'가벼운 탐색 고객','두 번째 구매 쿠폰, 추천 상품 중심 온보딩']];
+const V=[
+ [0,'C0은 VIP 핵심 고객이다','근거','빈도·지출·최근성 모두 최상위, 고객 19.2%가 지출 44.7%','y'],
+ [0,'C0은 고가 상품을 선호한다','추론','1인 객단가 중앙값 6.4만원, 다른 군집(5.9~7.0만원)과 비슷 (p=0.066)','n'],
+ [1,'C1은 꾸준한 일반 고객이다','근거','빈도 8~20회, 최근성 평균 36.4일','y'],
+ [1,'C1이 VIP 전환 1순위다','표시 없음','C0과 지출 2.4배 차이, 전환 가능성 변수 없음','p'],
+ [2,'C2는 휴면 위험 고객이다','근거','최근성 120~314일 (평균 207.6일)','y'],
+ [2,'C2는 경쟁사 이탈·불만 때문이다','추론','이탈 원인 변수 없음','n'],
+ [2,'C2는 한때 활발한 단골이었다','표시 없음','빈도·지출은 C1과 겹치나 연간 집계라 시점 불명','p'],
+ [3,'C3는 신규 고객이다','추론','가입일 컬럼 없음','u'],
+ [3,'C3는 젊은 층·모바일 중심이다','추론','평균 39.2세 (ANOVA p=0.78), 모바일 70.0% vs 전체 68.8% (χ² p=0.90)','n'],
+ [2,'윈백 쿠폰으로 복귀율이 오른다','표시 없음','프로모션 반응 데이터 없음, A/B 테스트 필요','n']];
+const VL={y:'근거 있음',p:'일부 근거',n:'근거 없음',u:'검증 불가'},VI={y:'✓',p:'~',n:'✕',u:'?'};
+const RV=[['y','빈도·지출·최근성처럼 RFM 수치로 바로 확인할 수 있는 주장(A1, A3, A5)은 모두 정확했다.'],['p','"VIP 전환 1순위", "한때 단골"은 방향은 맞지만 AI가 추론 표시 없이 사실처럼 말했다(A4, A7).'],['n','고가 선호·이탈 원인·젊은 층·쿠폰 효과는 데이터가 없거나 직접 반박했다. 특히 연령·채널은 네 군집이 사실상 같다.'],['u','신규 여부는 가입일이 없어 판단할 수 없다. AI가 추론이라고 표시한 4개(A2, A6, A8, A9)는 표시가 정확했다.']];
+const PR=[[0,'이탈 방지','VIP 등급 유지 혜택, 적립률 우대, 신상품 선공개','VIP 재구매율, 이탈률'],[1,'구매 빈도 늘리기','구매 횟수 달성형 리워드 (연 8~20회 구매층)','월 구매 횟수, 리워드 달성률'],[2,'휴면 깨우기','최근구매 120일 이상 고객에게 리마인드 + 재구매 쿠폰','쿠폰 사용률, 복귀율'],[3,'두 번째 구매','소액 재구매 쿠폰 (연령·채널이 아닌 구매 행동 기준)','2회차 구매 전환율']];
+const LM=[['결측치 대체','CUST_1016은 구매 1회인데 지출액이 전체 중앙값 71.2만원으로 채워져 C3의 이상치가 됐다. 비슷한 빈도 고객의 중앙값이 더 적절하다.'],['변수 한정','가입일·상품 카테고리·프로모션 반응 기록이 없어 신규 여부, 선호 상품, 이탈 원인은 판단할 수 없다.'],['K-means 가정','거리 기반이라 C1–C2처럼 한 변수로만 갈리는 군집은 경계 고객 분류가 불안정하다.'],['효과 미검증','제안한 프로모션은 A/B 테스트로 실제 효과를 확인하지 않았다.']];
+const $=id=>document.getElementById(id);
+
+// 공통: 내비게이션, 이전/다음
+$('nav').innerHTML=PAGES.map(p=>`<a href="#${p[0]}" data-p="${p[0]}">${p[1]}</a>`).join('');
+document.querySelectorAll('[data-pn]').forEach(el=>{const i=+el.dataset.pn,pv=PAGES[i-1],nx=PAGES[i+1];
+ el.innerHTML=(pv?`<a class="card" href="#${pv[0]}"><span>←</span><span><small class="mono">이전 · ${pv[2]}</small><b>${pv[1]}</b></span></a>`:'')+(nx?`<a class="card nx" href="#${nx[0]}"><span><small class="mono">다음 · ${nx[2]}</small><b>${nx[1]}</b></span><span>→</span></a>`:'');});
+const route=()=>{let h=location.hash.slice(1);if(!PAGES.some(p=>p[0]===h))h='home';
+ document.querySelectorAll('.page').forEach(s=>s.classList.toggle('on',s.id==='p-'+h));
+ document.querySelectorAll('#nav a').forEach(a=>a.dataset.p===h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ window.scrollTo(0,0);};
+window.addEventListener('hashchange',route);
+
+// 홈
+$('lg').innerHTML=CL.map((c,i)=>`<span><i style="background:${col(i)}"></i>${c.id} ${c.name}</span>`).join('');
+$('minis').innerHTML=CL.map((c,i)=>`<div class="card mini" style="border-left-color:${col(i)}"><div class="t mono" style="color:${col(i)}">${c.id} · ${c.sh}%</div><div class="n">${c.name}</div></div>`).join('');
+$('links').innerHTML=PAGES.slice(1).map(p=>`<a class="card" href="#${p[0]}"><span class="no mono">${p[2]}</span><span class="ar">↗</span><b>${p[1]}</b><span>${p[3]}</span></a>`).join('');
+
+// K
+$('kT').innerHTML=K.map(r=>`<tr class="${r[0]===4?'sel':''}"><td class="m">${r[0]}</td><td class="r m">${r[1].toFixed(1)}</td><td class="r m">${r[2].toFixed(3)}</td><td class="r m">${r[3].toFixed(3)}</td><td>${r[0]===4?'<span class="badge">선택</span>':'—'}</td></tr>`).join('');
+
+// 군집
+$('sumT').innerHTML=CL.map((c,i)=>`<tr><td><span class="dot" style="background:${col(i)}"></span>${c.id} ${c.name}</td><td class="r m">${c.n}</td><td class="r m">${c.sh}%</td><td class="r m">${c.r}</td><td class="r m">${c.f}</td><td class="r m">${c.m.toFixed(1)}</td><td class="r m">${c.ts}%</td><td style="color:var(--mut)">${c.ds}</td></tr>`).join('');
+$('ccards').innerHTML=CL.map((c,i)=>`<div class="card cc"><div class="top" style="background:${col(i)}"></div><div class="bd"><div class="id mono" style="color:${col(i)}">${c.id}</div><div class="nm">${c.name}</div><div class="ds">${c.ds}</div><div class="bar"><b style="width:${c.sh/31*100}%;background:${col(i)}"></b></div><div class="sh">고객 비중 ${c.sh}%</div><div class="rfm"><div><span>R (일)</span><b>${Math.round(c.r)}</b></div><div><span>F (회)</span><b>${c.f}</b></div><div><span>M (만원)</span><b>${Math.round(c.m)}</b></div></div></div></div>`).join('');
+const stat=(ci,j)=>{const a=PTS.filter(p=>p[0]===ci).map(p=>p[j]).sort((x,y)=>x-y),n=a.length;return [a[0],n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2,a[n-1]]};
+const RVAR=[['최근구매경과일',1,320,'일'],['구매빈도',2,48,'회'],['지출액',3,280,'만원']];let rsel=0;
+const drawR=()=>{const [t,j,mx,u]=RVAR[rsel];
+ $('rtabs').innerHTML=RVAR.map((v,i)=>`<button type="button" class="pill" data-i="${i}" aria-pressed="${i===rsel}">${v[0]}</button>`).join('');
+ $('rbars').innerHTML=[0,1,2,3].map(ci=>{const [lo,md,hi]=stat(ci,j);return `<div class="rr"><span class="mono">C${ci}</span><div class="trk" title="최소 ${lo}${u} · 중앙값 ${md}${u} · 최대 ${hi}${u}"><b style="left:${lo/mx*100}%;width:${Math.max((hi-lo)/mx*100,.8)}%;background:${col(ci)}"></b><s style="left:calc(${md/mx*100}% - 1px)"></s></div></div>`}).join('');
+ $('rax').innerHTML=`<span></span><span>0</span><span>${mx/4}</span><span>${mx/2}</span><span><span>${mx*3/4}</span><span>${mx}${u}</span></span>`;};
+$('rtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){rsel=+b.dataset.i;drawR()}});drawR();
+
+// AI
+$('aiT').innerHTML=AI.map(a=>`<tr><td><span class="dot" style="background:${col(a[0])}"></span>C${a[0]} ${CL[a[0]].name}</td><td>${a[1]}</td><td>${a[2]}</td></tr>`).join('');
+const cnt=k=>V.filter(v=>v[4]===k).length;
+$('vcards').innerHTML=['y','p','n','u'].map(k=>`<div class="card vc"><div class="h"><span>${VL[k]}</span><i class="k-${k}">${VI[k]}</i></div><div class="v">${cnt(k)} <small>/ ${V.length}</small></div></div>`).join('');
+let vsel='all';
+const drawV=()=>{$('vtabs').innerHTML=[['all',`전체 ${V.length}`],...['y','p','n','u'].map(k=>[k,`${VL[k]} ${cnt(k)}`])].map(([k,l])=>`<button type="button" class="pill" data-k="${k}" aria-pressed="${k===vsel}">${l}</button>`).join('');
+ $('vT').innerHTML=V.map((v,i)=>[v,i]).filter(([v])=>vsel==='all'||v[4]===vsel).map(([v,i])=>`<tr><td class="m">A${i+1}</td><td style="white-space:nowrap"><span class="dot" style="background:${col(v[0])}"></span>C${v[0]}</td><td>${v[1]}</td><td style="white-space:nowrap;color:var(--mut)">${v[2]}</td><td class="ev">${v[3]}</td><td><span class="chip k-${v[4]}">${VI[v[4]]} ${VL[v[4]]}</span></td></tr>`).join('');};
+$('vtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){vsel=b.dataset.k;drawV()}});drawV();
+$('rvT').innerHTML=RV.map(r=>`<tr><td style="width:1%"><span class="chip k-${r[0]}">${VI[r[0]]} ${VL[r[0]]}</span></td><td>${r[1]}</td></tr>`).join('');
+
+// 프로모션
+$('pcards').innerHTML=PR.map(p=>{const c=CL[p[0]];return `<div class="card pc"><div class="ph" style="background:${col(p[0])}"><span>${c.id} ${c.name}</span><span class="mono">${c.sh}%</span></div><div class="row"><span>목표</span><div>${p[1]}</div></div><div class="row"><span>액션</span><div>${p[2]}</div></div><div class="row"><span>측정 지표</span><div class="ev">${p[3]}</div></div></div>`}).join('');
+$('lims').innerHTML=LM.map((l,i)=>`<div class="card lim"><div class="no">0${i+1}</div><div><b>${l[0]}</b><p>${l[1]}</p></div></div>`).join('');
+
+// 차트
+const tx=(x,y,t,a='middle',ex='')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="11" fill="var(--mut)" ${ex}>${t}</text>`;
+const sc=$('sc');
+const drawSc=()=>{const W=sc.clientWidth,H=sc.clientHeight;if(!W)return;const sm=W<520,m={l:sm?34:44,r:10,t:14,b:34};
+ const x=v=>m.l+v/46*(W-m.l-m.r),y=v=>H-m.b-v/290*(H-m.t-m.b);let g='';
+ (sm?[0,100,200]:[0,50,100,150,200,250]).forEach(v=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`+tx(m.l-6,y(v)+4,v,'end'));
+ (sm?[0,20,40]:[0,10,20,30,40]).forEach(v=>g+=`<line x1="${x(v)}" x2="${x(v)}" y1="${m.t}" y2="${y(0)}" stroke="var(--line)"/>`+tx(x(v),y(0)+16,v));
+ g+=tx(W-m.r,H-3,'연간 구매빈도 (회)','end')+tx(m.l+6,m.t+10,'연간 총지출액 (만원)','start');
+ PTS.forEach(p=>g+=`<circle cx="${x(p[2]).toFixed(1)}" cy="${y(p[3]).toFixed(1)}" r="${sm?3:3.8}" fill="${col(p[0])}" fill-opacity=".78"/>`);
+ sc.innerHTML=g;};
+const roSc=new ResizeObserver(drawSc);roSc.observe(sc);
+const drawK=(id,j,lo,hi,fmt)=>{const s=$(id);const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;const m={l:42,r:12,t:18,b:26};
+ const x=k=>m.l+(k-2)/8*(W-m.l-m.r),y=v=>H-m.b-(v-lo)/(hi-lo)*(H-m.t-m.b);let g='';
+ [0,1,2,3,4].map(i=>lo+(hi-lo)*i/4).forEach(v=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`+tx(m.l-6,y(v)+4,fmt(v),'end'));
+ K.forEach(r=>g+=tx(x(r[0]),H-8,r[0]));
+ g+=`<line x1="${x(4)}" x2="${x(4)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="3 3"/>`+`<text x="${x(4)}" y="${m.t-6}" text-anchor="middle" font-size="10" fill="var(--accent)">K=4</text>`;
+ g+=`<polyline fill="none" stroke="var(--navy)" stroke-width="2" points="${K.map(r=>`${x(r[0])},${y(r[j])}`).join(' ')}"/>`;
+ K.forEach(r=>g+=`<circle cx="${x(r[0])}" cy="${y(r[j])}" r="${r[0]===4?5:2.5}" fill="${r[0]===4?'var(--accent)':'var(--navy)'}"/>`);
+ g+=`<text x="${x(4)+9}" y="${y(K[2][j])-8}" font-size="12" font-weight="700" fill="var(--accent)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${j===2?'0.588':'170.6'}</text>`;
+ s.innerHTML=g;};const ro=new ResizeObserver(draw);ro.observe(s);};
+drawK('k1',1,0,600,v=>Math.round(v));drawK('k2',2,.44,.6,v=>v.toFixed(2));
+route();
+}
+</script>
+</body>
+</html>
